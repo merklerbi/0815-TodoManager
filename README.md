@@ -1,0 +1,36 @@
+# 0815-TodoManager
+
+A server-rendered todo application. The project foundation serves a home page and a health endpoint.
+
+## Local development
+
+Install the project's Eclipse Temurin 25 and Gradle versions with [Mise](https://mise.jdx.dev/).
+
+```bash
+mise trust
+mise install
+mise exec -- ./gradlew bootRun
+```
+
+Open `http://127.0.0.1:8080/`. `GET /health` returns `200 OK` with `UP`.
+
+```bash
+mise exec -- ./gradlew spotlessApply       # Format Java sources
+mise exec -- ./gradlew check               # Check formatting and run tests
+mise exec -- ./gradlew build               # Check and package the application
+mise exec -- java -jar build/libs/todomanager.jar
+```
+
+## Docker
+
+With Docker and the Compose plugin installed, run the following commands.
+
+```bash
+docker compose up --build
+curl --fail http://127.0.0.1:8080/health
+docker compose down
+```
+
+Run the health check in a second terminal. Compose publishes the application on `127.0.0.1:8080`. Keep the unauthenticated application local.
+
+GitHub Actions checks the build and smoke-tests the container on pushes and pull requests. A successful push build on protected `main` publishes the tested image to GHCR with the commit SHA as its tag.
