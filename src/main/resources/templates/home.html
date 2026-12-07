@@ -1,21 +1,31 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('0815-TodoManager')}">
     <title>0815-TodoManager</title>
-    <style>
-      :root { color-scheme: light dark; }
-      body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
-      main { max-width: 40rem; margin-inline: auto; padding: 3rem 1.25rem; }
-      h1 { margin: 0 0 0.5rem; font-size: clamp(1.5rem, 5vw, 2rem); }
-      p { margin: 0; }
-    </style>
   </head>
   <body>
     <main>
       <h1>0815-TodoManager</h1>
-      <p>The application is running.</p>
+      <p th:replace="~{fragments/layout :: notice}"></p>
+
+      <h2>Todo lists</h2>
+      <p th:if="${#lists.isEmpty(lists)}">No lists yet. Create one to get started.</p>
+      <ul th:unless="${#lists.isEmpty(lists)}">
+        <li th:each="list : ${lists}">
+          <a th:href="@{/lists/{id}(id=${list.id})}" th:text="${list.name}">List name</a>
+          <span th:replace="~{fragments/layout :: progress(${list})}"></span>
+        </li>
+      </ul>
+
+      <h2>Create a list</h2>
+      <form method="post" th:action="@{/lists}" th:object="${listForm}">
+        <label for="name">List name</label>
+        <input type="text" th:field="*{name}" required
+               th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null,
+                        aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
+        <button type="submit">Create list</button>
+        <p id="name-error" class="error" th:errors="*{name}"></p>
+      </form>
     </main>
   </body>
 </html>

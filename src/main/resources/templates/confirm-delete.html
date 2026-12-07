@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head(${heading})}">
+    <title>Confirm deletion</title>
+  </head>
+  <body>
+    <main>
+      <h1 th:text="${heading}">Confirm deletion</h1>
+      <p><strong th:text="${name}">Name</strong></p>
+      <p th:text="${message}"></p>
+      <div class="actions">
+        <a th:href="@{${cancel}}">Cancel</a>
+        <form method="post" th:action="@{${action}}">
+          <button type="submit" name="confirmed" value="true">Confirm deletion</button>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

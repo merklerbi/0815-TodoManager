@@ -1,6 +1,6 @@
 # 0815-TodoManager
 
-A server-rendered todo application. The project foundation serves a home page and a health endpoint.
+A server-rendered app for creating todo lists, tracking items and seeing completion progress. Lists and items are stored in memory and cleared when the application restarts.
 
 ## Local development
 

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head(${list.summary.name})}">
+    <title>Todo list</title>
+  </head>
+  <body>
+    <main th:with="summary=${list.summary}">
+      <p><a th:href="@{/}">All lists</a></p>
+      <h1 th:text="${summary.name}">List name</h1>
+      <p th:replace="~{fragments/layout :: progress(${summary})}"></p>
+      <p th:replace="~{fragments/layout :: notice}"></p>
+
+      <form method="post" th:action="@{/lists/{id}/rename(id=${summary.id},filter=${filter})}"
+            th:object="${listForm}">
+        <label for="name">List name</label>
+        <input type="text" th:field="*{name}" required
+               th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null,
+                        aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
+        <button type="submit">Rename list</button>
+        <p id="name-error" class="error" th:errors="*{name}"></p>
+      </form>
+      <p><a th:href="@{/lists/{id}/delete(id=${summary.id},filter=${filter})}">Delete list…</a></p>
+
+      <h2>Items</h2>
+      <form method="post" th:action="@{/lists/{id}/items(id=${summary.id},filter=${filter})}"
+            th:object="${itemForm}">
+        <label for="title">New item</label>
+        <input type="text" th:field="*{title}" required
+               th:attr="aria-invalid=${#fields.hasErrors('title')} ? 'true' : null,
+                        aria-describedby=${#fields.hasErrors('title')} ? 'title-error' : null">
+        <button type="submit">Add item</button>
+        <p id="title-error" class="error" th:errors="*{title}"></p>
+      </form>
+
+      <nav class="actions" aria-label="Filter items">
+        <a th:href="@{/lists/{id}(id=${summary.id})}"
+           th:attr="aria-current=${filter == 'all'} ? 'page' : null">All</a>
+        <a th:href="@{/lists/{id}(id=${summary.id},filter='open')}"
+           th:attr="aria-current=${filter == 'open'} ? 'page' : null">Open</a>
+        <a th:href="@{/lists/{id}(id=${summary.id},filter='completed')}"
+           th:attr="aria-current=${filter == 'completed'} ? 'page' : null">Completed</a>
+      </nav>
+
+      <div th:if="${#lists.isEmpty(list.items)}" th:switch="${filter}">
+        <p th:case="'open'">No open items.</p>
+        <p th:case="'completed'">No completed items.</p>
+        <p th:case="*">No items yet.</p>
+      </div>
+      <ul th:unless="${#lists.isEmpty(list.items)}">
+        <li th:each="item : ${list.items}">
+          <span th:text="${item.title}">Item title</span>
+          <small th:text="${item.completed} ? 'Completed' : 'Open'">Open</small>
+          <div class="actions">
+            <form method="post"
+                  th:action="@{/lists/{id}/items/{itemId}/completion(id=${summary.id},itemId=${item.id},filter=${filter})}">
+              <button type="submit" name="completed" th:value="${!item.completed}"
+                      th:text="${item.completed} ? 'Reopen' : 'Mark complete'"
+                      th:attr="aria-label=(${item.completed} ? 'Reopen ' : 'Mark complete ') + ${item.title}">
+                Mark complete
+              </button>
+            </form>
+            <a th:href="@{/lists/{id}/items/{itemId}/edit(id=${summary.id},itemId=${item.id},filter=${filter})}"
+               th:attr="aria-label=|Edit ${item.title}|">Edit</a>
+            <a th:href="@{/lists/{id}/items/{itemId}/delete(id=${summary.id},itemId=${item.id},filter=${filter})}"
+               th:attr="aria-label=|Delete ${item.title}|">Delete…</a>
+          </div>
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

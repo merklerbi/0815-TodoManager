@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light dark;
+  --space: 1rem;
+}
+
+body {
+  margin: 0;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: calc(2 * var(--space)) var(--space);
+  overflow-wrap: anywhere;
+}
+
+label { display: block; }
+input, button { font: inherit; max-width: 100%; }
+input { box-sizing: border-box; }
+progress { max-width: 100%; }
+a, button, input { scroll-margin-block: var(--space); }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+[aria-current="page"], .error { font-weight: bold; }
+.error { margin-block: 0.25rem 0; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space);
+  margin-block: var(--space);
+}

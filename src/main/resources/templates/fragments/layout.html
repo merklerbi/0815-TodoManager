@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">0815-TodoManager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+  </head>
+  <body>
+    <p th:fragment="notice" th:if="${notice != null}" th:text="${notice}" role="status"></p>
+    <span th:fragment="progress(list)">
+      <span th:text="|${list.completedCount} of ${list.itemCount} completed|">0 of 0 completed</span>
+      <progress th:if="${list.itemCount > 0}" aria-label="List completion"
+                th:attr="value=${list.completedCount},max=${list.itemCount}"></progress>
+    </span>
+  </body>
+</html>
