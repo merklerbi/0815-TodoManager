@@ -7,8 +7,12 @@ import java.util.UUID;
 
 record TodoListView(Summary summary, List<Item> items) {
 
-  static TodoListView from(TodoList list, ItemFilter filter) {
-    var items = list.items().stream().filter(filter::includes).map(Item::from).toList();
+  static TodoListView from(TodoList list, ItemFilter filter, UUID editedItemId) {
+    var items =
+        list.items().stream()
+            .filter(item -> filter.includes(item) || item.id().equals(editedItemId))
+            .map(Item::from)
+            .toList();
     return new TodoListView(Summary.from(list), items);
   }
 
@@ -16,6 +20,10 @@ record TodoListView(Summary summary, List<Item> items) {
 
     static Summary from(TodoList list) {
       return new Summary(list.id(), list.name(), list.completedCount(), list.items().size());
+    }
+
+    public int openCount() {
+      return itemCount - completedCount;
     }
   }
 

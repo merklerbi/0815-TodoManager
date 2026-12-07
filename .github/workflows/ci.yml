@@ -28,7 +28,7 @@ jobs:
           docker compose up --build --detach
           health=$(curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health)
           test "$health" = UP
-          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -F '<h1>0815-TodoManager</h1>'
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -F '>All lists</h1>'
       - name: Print container logs
         if: failure()
         run: docker compose logs

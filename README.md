@@ -34,3 +34,7 @@ docker compose down
 Run the health check in a second terminal. Compose publishes the application on `127.0.0.1:8080`. Keep the unauthenticated application local.
 
 GitHub Actions checks the build and smoke-tests the container on pushes and pull requests. A successful push build on protected `main` publishes the tested image to GHCR with the commit SHA as its tag.
+
+## Browser assets
+
+The app serves HTMX 2.0.11, icons from Lucide 1.88.0, and the Latin Inter variable font from Fontsource 5.3.1. The files and their licenses are in [`src/main/resources/static/vendor`](src/main/resources/static/vendor). Standard links and forms support the full todo workflow with JavaScript disabled.

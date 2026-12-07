@@ -1,31 +1,45 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head th:replace="~{fragments/layout :: head('0815-TodoManager')}">
-    <title>0815-TodoManager</title>
-  </head>
-  <body>
-    <main>
-      <h1>0815-TodoManager</h1>
-      <p th:replace="~{fragments/layout :: notice}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('All lists', ${null}, ~{::main})}">
+  <main id="main-content" class="page-content" tabindex="-1">
+    <div class="page-heading">
+      <h1 id="page-title" tabindex="-1">All lists</h1>
+      <a class="button button-secondary" href="#new-list" data-focus-link th:unless="${#lists.isEmpty(lists)}">
+        <svg th:replace="~{fragments/components :: icon('plus')}"></svg> New list
+      </a>
+    </div>
 
-      <h2>Todo lists</h2>
-      <p th:if="${#lists.isEmpty(lists)}">No lists yet. Create one to get started.</p>
-      <ul th:unless="${#lists.isEmpty(lists)}">
-        <li th:each="list : ${lists}">
-          <a th:href="@{/lists/{id}(id=${list.id})}" th:text="${list.name}">List name</a>
-          <span th:replace="~{fragments/layout :: progress(${list})}"></span>
-        </li>
-      </ul>
+    <ul class="overview" th:unless="${#lists.isEmpty(lists)}">
+      <li th:each="entry : ${lists}">
+        <a class="overview-link" th:href="@{/lists/{id}(id=${entry.id})}" data-after-focus="page-title">
+          <span class="overview-mark"><svg th:replace="~{fragments/components :: icon('list-todo')}"></svg></span>
+          <span class="overview-name" th:text="${entry.name}">List name</span>
+          <span class="overview-progress" th:text="|${entry.completedCount} of ${entry.itemCount} completed|">0 of 0 completed</span>
+          <svg th:replace="~{fragments/components :: icon('chevron-right')}"></svg>
+        </a>
+      </li>
+    </ul>
 
-      <h2>Create a list</h2>
-      <form method="post" th:action="@{/lists}" th:object="${listForm}">
-        <label for="name">List name</label>
-        <input type="text" th:field="*{name}" required
-               th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null,
-                        aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
-        <button type="submit">Create list</button>
-        <p id="name-error" class="error" th:errors="*{name}"></p>
+    <div class="empty-state welcome" th:if="${#lists.isEmpty(lists)}">
+      <span class="empty-mark"><svg th:replace="~{fragments/components :: icon('list-todo')}"></svg></span>
+      <h2>No lists yet</h2>
+      <p>Create a list to start organizing your tasks.</p>
+    </div>
+
+    <section class="create-list" id="new-list" aria-labelledby="new-list-title">
+      <h2 id="new-list-title">Create a list</h2>
+      <form method="post" th:action="@{/lists}" th:object="${listForm}" data-after-focus="page-title">
+        <label class="field-label" for="name">List name</label>
+        <div class="field-actions">
+          <input class="text-input" id="name" type="text" th:field="*{name}" required
+                 placeholder="e.g. Personal" autocomplete="off"
+                 th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
+          <button class="button button-primary" type="submit">Create list</button>
+        </div>
+        <p id="name-error" class="field-error" th:errors="*{name}"></p>
       </form>
-    </main>
-  </body>
+    </section>
+    <div th:replace="~{fragments/components :: notice}"></div>
+  </main>
 </html>

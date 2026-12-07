@@ -1,17 +1,62 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head th:fragment="head(title)">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, location, content)">
+  <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title}">0815-TodoManager</title>
+    <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyRestoreAsHxRequest":false,"reportValidityOfForms":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+    <title th:text="|${title} · 0815-TodoManager|">0815-TodoManager</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/theme.js}"></script>
+    <script defer th:src="@{/vendor/htmx/htmx-2.0.11.min.js}"></script>
+    <script defer th:src="@{/js/app.js}"></script>
   </head>
   <body>
-    <p th:fragment="notice" th:if="${notice != null}" th:text="${notice}" role="status"></p>
-    <span th:fragment="progress(list)">
-      <span th:text="|${list.completedCount} of ${list.itemCount} completed|">0 of 0 completed</span>
-      <progress th:if="${list.itemCount > 0}" aria-label="List completion"
-                th:attr="value=${list.completedCount},max=${list.itemCount}"></progress>
-    </span>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div id="workspace" class="workspace" hx-boost="true" hx-history="false" hx-target="#workspace"
+         hx-select="#workspace" hx-swap="outerHTML settle:0ms show:none" hx-sync="#workspace:drop">
+      <aside class="sidebar" aria-label="Workspace">
+        <a class="wordmark" th:href="@{/}" data-after-focus="page-title">
+          <span class="brand-mark"><svg th:replace="~{fragments/components :: icon('list-todo')}"></svg></span>
+          <span>Todo Manager</span>
+        </a>
+        <nav th:replace="~{fragments/components :: listNavigation}"></nav>
+        <div class="sidebar-footer" th:insert="~{fragments/components :: themePicker}"></div>
+      </aside>
+      <div class="work-area">
+        <header class="topbar">
+          <details class="mobile-nav" id="mobile-nav">
+            <summary class="icon-button" aria-label="Toggle todo list navigation">
+              <svg th:replace="~{fragments/components :: icon('panel-left')}"></svg>
+            </summary>
+            <div class="mobile-menu">
+              <nav th:replace="~{fragments/components :: listNavigation}"></nav>
+              <div class="sidebar-footer" th:insert="~{fragments/components :: themePicker}"></div>
+            </div>
+          </details>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <svg th:replace="~{fragments/components :: icon('folder-open')}"></svg>
+            <a th:if="${location != null}" th:href="@{/}" data-after-focus="page-title">All lists</a>
+            <span th:unless="${location != null}" aria-current="page">All lists</span>
+            <th:block th:if="${location != null}">
+              <svg th:replace="~{fragments/components :: icon('chevron-right')}"></svg>
+              <span class="breadcrumb-current" th:text="${location}" aria-current="location">List name</span>
+            </th:block>
+          </nav>
+        </header>
+        <main th:replace="${content}"></main>
+      </div>
+    </div>
+    <div id="announcer" class="sr-only" role="status" aria-atomic="true"></div>
+    <section id="request-error" class="feedback feedback-error" hidden aria-label="Request error">
+      <svg th:replace="~{fragments/components :: icon('circle-alert')}"></svg>
+      <div class="feedback-copy">
+        <p data-error-message role="alert"></p>
+        <a th:href="@{/}">Back to all lists</a>
+      </div>
+      <button class="icon-button" type="button" data-dismiss aria-label="Dismiss error">
+        <svg th:replace="~{fragments/components :: icon('x')}"></svg>
+      </button>
+    </section>
   </body>
 </html>

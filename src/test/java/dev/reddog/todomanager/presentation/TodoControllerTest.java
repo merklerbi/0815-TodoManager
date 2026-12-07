@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,7 +69,7 @@ class TodoControllerTest {
     assertThat(page("/", session)).contains("Weekend chores", "1 of 2 completed");
 
     String editor = page(itemPath + "/edit?filter=completed", session);
-    assertThat(editor).contains("Edit item", "value=\"Wash towels\"");
+    assertThat(editor).contains("Edit item", "value=\"Wash towels\"", "quick-add", "task-edit");
     mvc.perform(
             session
                 .submit(itemPath + "/edit?filter=completed", editor)
@@ -157,7 +158,8 @@ class TodoControllerTest {
 
     mvc.perform(get("/lists/not-a-uuid")).andExpect(status().isBadRequest());
     mvc.perform(get(listPath).param("filter", "unknown")).andExpect(status().isBadRequest());
-    mvc.perform(get(listPath + "/rename")).andExpect(status().isMethodNotAllowed());
+    assertThat(page(listPath + "/rename", session)).contains("rename-form", "Confirm changes");
+    mvc.perform(get(itemPath + "/completion")).andExpect(status().isMethodNotAllowed());
     mvc.perform(session.submit(itemPath + "/completion").param("completed", "unknown"))
         .andExpect(status().isBadRequest());
     mvc.perform(session.submit(itemPath + "/delete").param("confirmed", "false"))
@@ -221,6 +223,26 @@ class TodoControllerTest {
     assertThat(page(listPath, session))
         .contains("&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;b&gt;Markup&lt;/b&gt;")
         .doesNotContain("<script>", "<b>Markup</b>");
+  }
+
+  @Test
+  void enhancedValidationKeepsTheCurrentUrlAndRendersTheInlineEditor() throws Exception {
+    var session = browser();
+    var listId = todos.createList("Inline editing");
+    todos.addItem(listId, "Original title");
+    var itemId = todos.list(listId).items().getFirst().id();
+    String editPath = "/lists/" + listId + "/items/" + itemId + "/edit";
+
+    String html =
+        mvc.perform(session.submit(editPath).header("HX-Request", "true").param("title", " "))
+            .andExpect(status().isUnprocessableContent())
+            .andExpect(header().string("HX-Push-Url", "false"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(html).contains("task-edit", "aria-invalid=\"true\"", "Enter an item title.");
+    assertThat(todos.list(listId).item(itemId).title()).isEqualTo("Original title");
   }
 
   private BrowserSession browser() throws Exception {

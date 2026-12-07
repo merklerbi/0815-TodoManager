@@ -1,33 +1,30 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head th:replace="~{fragments/layout :: head('Request error')}">
-    <title>Request error</title>
-  </head>
-  <body>
-    <main>
-      <div th:switch="${status}">
-        <div th:case="400">
-          <h1>Invalid request</h1>
-          <p>Check the link or form and try again.</p>
-        </div>
-        <div th:case="403">
-          <h1>Request could not be verified</h1>
-          <p>Open the form again and resubmit it.</p>
-        </div>
-        <div th:case="404">
-          <h1>Page not found</h1>
-          <p th:text="${detail} ?: 'This page could not be found.'">This page could not be found.</p>
-        </div>
-        <div th:case="405">
-          <h1>Action unavailable</h1>
-          <p>Use the controls on the todo list to make changes.</p>
-        </div>
-        <div th:case="*">
-          <h1>Something went wrong</h1>
-          <p>Return to your lists and try again.</p>
-        </div>
-      </div>
-      <p><a th:href="@{/}">Back to all lists</a></p>
-    </main>
-  </body>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Request error', ${null}, ~{::main})}">
+  <main id="main-content" class="page-content" tabindex="-1">
+    <section class="confirmation" th:switch="${status}">
+      <span class="empty-mark danger-mark"><svg th:replace="~{fragments/components :: icon('circle-alert')}"></svg></span>
+      <th:block th:case="400">
+        <h1 id="page-title" tabindex="-1">Invalid request</h1>
+        <p>Check the link or form and try again.</p>
+      </th:block>
+      <th:block th:case="403">
+        <h1 id="page-title" tabindex="-1">Request could not be verified</h1>
+        <p>Open the form again and resubmit it.</p>
+      </th:block>
+      <th:block th:case="404">
+        <h1 id="page-title" tabindex="-1">Page not found</h1>
+        <p th:text="${detail} ?: 'This page could not be found.'">This page could not be found.</p>
+      </th:block>
+      <th:block th:case="405">
+        <h1 id="page-title" tabindex="-1">Action unavailable</h1>
+        <p>Use the controls on the todo list to make changes.</p>
+      </th:block>
+      <th:block th:case="*">
+        <h1 id="page-title" tabindex="-1">Something went wrong</h1>
+        <p>Return to your lists and try again.</p>
+      </th:block>
+      <a class="button button-secondary" th:href="@{/}" data-after-focus="page-title">Back to all lists</a>
+    </section>
+  </main>
 </html>

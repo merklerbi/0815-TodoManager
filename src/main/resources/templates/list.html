@@ -1,71 +1,133 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head th:replace="~{fragments/layout :: head(${list.summary.name})}">
-    <title>Todo list</title>
-  </head>
-  <body>
-    <main th:with="summary=${list.summary}">
-      <p><a th:href="@{/}">All lists</a></p>
-      <h1 th:text="${summary.name}">List name</h1>
-      <p th:replace="~{fragments/layout :: progress(${summary})}"></p>
-      <p th:replace="~{fragments/layout :: notice}"></p>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${list.summary.name}, ${list.summary.name}, ~{::main})}">
+  <main id="main-content" class="page-content" tabindex="-1" th:with="summary=${list.summary}">
+    <div class="page-heading">
+      <h1 id="page-title" tabindex="-1" th:text="${summary.name}">List name</h1>
+      <div class="heading-actions" th:unless="${renaming}">
+        <a class="icon-button" id="rename-list" aria-label="Rename list" title="Rename list"
+           th:href="@{/lists/{id}/rename(id=${summary.id},filter=${filter})}"
+           hx-target="#main-content" hx-select="#main-content" hx-push-url="false">
+          <svg th:replace="~{fragments/components :: icon('pencil')}"></svg>
+        </a>
+        <a class="icon-button danger-link" aria-label="Delete list" title="Delete list"
+           th:href="@{/lists/{id}/delete(id=${summary.id},filter=${filter})}">
+          <svg th:replace="~{fragments/components :: icon('trash-2')}"></svg>
+        </a>
+      </div>
+    </div>
 
-      <form method="post" th:action="@{/lists/{id}/rename(id=${summary.id},filter=${filter})}"
-            th:object="${listForm}">
-        <label for="name">List name</label>
-        <input type="text" th:field="*{name}" required
+    <form class="inline-form rename-form" method="post" th:if="${renaming}"
+          th:action="@{/lists/{id}/rename(id=${summary.id},filter=${filter})}" th:object="${listForm}"
+          hx-replace-url="true" data-after-focus="rename-list">
+      <label class="field-label" for="rename-name">Rename list</label>
+      <div class="field-actions">
+        <input class="text-input" id="rename-name" type="text" th:field="*{name}" required data-page-focus
                th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null,
-                        aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null">
-        <button type="submit">Rename list</button>
-        <p id="name-error" class="error" th:errors="*{name}"></p>
-      </form>
-      <p><a th:href="@{/lists/{id}/delete(id=${summary.id},filter=${filter})}">Delete list…</a></p>
+                        aria-describedby=${#fields.hasErrors('name')} ? 'rename-error' : null">
+        <button class="button button-primary" type="submit">Save</button>
+        <a class="button button-quiet" th:href="@{${listPath}}"
+           hx-target="#main-content" hx-select="#main-content" hx-replace-url="true"
+           data-after-focus="rename-list" data-escape-link>Cancel</a>
+      </div>
+      <p id="rename-error" class="field-error" th:errors="*{name}"></p>
+    </form>
 
-      <h2>Items</h2>
-      <form method="post" th:action="@{/lists/{id}/items(id=${summary.id},filter=${filter})}"
-            th:object="${itemForm}">
-        <label for="title">New item</label>
-        <input type="text" th:field="*{title}" required
+    <div th:replace="~{fragments/components :: progress(${summary})}"></div>
+
+    <form class="quick-add" method="post"
+          th:action="@{/lists/{id}/items(id=${summary.id},filter=${filter})}" th:object="${itemForm}"
+          hx-replace-url="true" data-after-focus="quick-title">
+      <label class="sr-only" for="quick-title">New task</label>
+      <div class="quick-add-field" th:classappend="${#fields.hasErrors('title')} ? ' has-error' : ''">
+        <svg th:replace="~{fragments/components :: icon('plus')}"></svg>
+        <input type="text" id="quick-title" th:field="*{title}" placeholder="Add a task…"
+               required autocomplete="off"
                th:attr="aria-invalid=${#fields.hasErrors('title')} ? 'true' : null,
-                        aria-describedby=${#fields.hasErrors('title')} ? 'title-error' : null">
-        <button type="submit">Add item</button>
-        <p id="title-error" class="error" th:errors="*{title}"></p>
-      </form>
+                        aria-describedby=${#fields.hasErrors('title')} ? 'quick-title-error' : null">
+        <button class="button button-primary" type="submit">Add task</button>
+      </div>
+      <p id="quick-title-error" class="field-error" th:errors="*{title}"></p>
+    </form>
 
-      <nav class="actions" aria-label="Filter items">
-        <a th:href="@{/lists/{id}(id=${summary.id})}"
+    <div class="task-toolbar">
+      <h2 id="task-heading" tabindex="-1">Tasks</h2>
+      <nav class="filters" aria-label="Filter tasks" hx-target="#main-content" hx-select="#main-content">
+        <a id="filter-all" th:href="@{/lists/{id}(id=${summary.id})}"
            th:attr="aria-current=${filter == 'all'} ? 'page' : null">All</a>
-        <a th:href="@{/lists/{id}(id=${summary.id},filter='open')}"
+        <a id="filter-open" th:href="@{/lists/{id}(id=${summary.id},filter='open')}"
            th:attr="aria-current=${filter == 'open'} ? 'page' : null">Open</a>
-        <a th:href="@{/lists/{id}(id=${summary.id},filter='completed')}"
+        <a id="filter-completed" th:href="@{/lists/{id}(id=${summary.id},filter='completed')}"
            th:attr="aria-current=${filter == 'completed'} ? 'page' : null">Completed</a>
       </nav>
+    </div>
 
-      <div th:if="${#lists.isEmpty(list.items)}" th:switch="${filter}">
-        <p th:case="'open'">No open items.</p>
-        <p th:case="'completed'">No completed items.</p>
-        <p th:case="*">No items yet.</p>
-      </div>
-      <ul th:unless="${#lists.isEmpty(list.items)}">
-        <li th:each="item : ${list.items}">
-          <span th:text="${item.title}">Item title</span>
-          <small th:text="${item.completed} ? 'Completed' : 'Open'">Open</small>
-          <div class="actions">
-            <form method="post"
-                  th:action="@{/lists/{id}/items/{itemId}/completion(id=${summary.id},itemId=${item.id},filter=${filter})}">
-              <button type="submit" name="completed" th:value="${!item.completed}"
-                      th:text="${item.completed} ? 'Reopen' : 'Mark complete'"
-                      th:attr="aria-label=(${item.completed} ? 'Reopen ' : 'Mark complete ') + ${item.title}">
-                Mark complete
-              </button>
-            </form>
-            <a th:href="@{/lists/{id}/items/{itemId}/edit(id=${summary.id},itemId=${item.id},filter=${filter})}"
-               th:attr="aria-label=|Edit ${item.title}|">Edit</a>
-            <a th:href="@{/lists/{id}/items/{itemId}/delete(id=${summary.id},itemId=${item.id},filter=${filter})}"
-               th:attr="aria-label=|Delete ${item.title}|">Delete…</a>
+    <div th:if="${#lists.isEmpty(list.items)}" class="empty-state" th:switch="${filter}">
+      <span class="empty-mark"><svg th:replace="~{fragments/components :: icon('inbox')}"></svg></span>
+      <th:block th:case="'open'">
+        <h3>No open items.</h3>
+        <p>Add a task or switch to All to see the rest.</p>
+      </th:block>
+      <th:block th:case="'completed'">
+        <h3>No completed items.</h3>
+        <p>Tasks will appear here when you mark them complete.</p>
+      </th:block>
+      <th:block th:case="*">
+        <h3>No items yet.</h3>
+        <p>Add your first task above.</p>
+      </th:block>
+    </div>
+
+    <ul class="task-list" aria-labelledby="task-heading" th:unless="${#lists.isEmpty(list.items)}">
+      <li class="task-row" th:each="item : ${list.items}" th:classappend="${item.completed} ? ' is-complete' : ''">
+        <th:block th:if="${item.id == editedItemId}">
+          <form class="inline-form task-edit" method="post"
+                th:action="@{/lists/{id}/items/{itemId}/edit(id=${summary.id},itemId=${item.id},filter=${filter})}"
+                th:object="${editForm}" hx-replace-url="true" th:attr="data-after-focus=|edit-${item.id}|">
+            <label class="field-label" for="edit-title">Edit item</label>
+            <div class="field-actions">
+              <input class="text-input" id="edit-title" type="text" th:field="*{title}" required data-page-focus
+                     th:attr="aria-invalid=${#fields.hasErrors('title')} ? 'true' : null,
+                              aria-describedby=${#fields.hasErrors('title')} ? 'edit-title-error' : null">
+              <button class="button button-primary" type="submit">Save</button>
+              <a class="button button-quiet" th:href="@{${listPath}}"
+                 hx-target="#main-content" hx-select="#main-content" hx-replace-url="true"
+                 th:attr="data-after-focus=|edit-${item.id}|" data-escape-link>Cancel</a>
+            </div>
+            <p id="edit-title-error" class="field-error" th:errors="*{title}"></p>
+          </form>
+        </th:block>
+        <th:block th:unless="${item.id == editedItemId}">
+          <form class="completion-form" method="post" hx-replace-url="true"
+                th:action="@{/lists/{id}/items/{itemId}/completion(id=${summary.id},itemId=${item.id},filter=${filter})}"
+                th:attr="data-after-focus=|complete-${item.id}|">
+            <button type="submit" class="completion-button" th:id="|complete-${item.id}|"
+                    name="completed" th:value="${!item.completed}"
+                    th:attr="aria-label=(${item.completed} ? 'Reopen ' : 'Mark complete ') + ${item.title}">
+              <span class="completion-box">
+                <th:block th:if="${item.completed}">
+                  <svg th:replace="~{fragments/components :: icon('check')}"></svg>
+                </th:block>
+              </span>
+            </button>
+          </form>
+          <span class="task-title" th:text="${item.title}">Item title</span>
+          <div class="task-actions">
+            <a class="icon-button" th:id="|edit-${item.id}|" title="Edit task"
+               th:href="@{/lists/{id}/items/{itemId}/edit(id=${summary.id},itemId=${item.id},filter=${filter})}"
+               hx-target="#main-content" hx-select="#main-content" hx-push-url="false"
+               th:attr="aria-label=|Edit ${item.title}|">
+              <svg th:replace="~{fragments/components :: icon('pencil')}"></svg>
+            </a>
+            <a class="icon-button danger-link" title="Delete task"
+               th:href="@{/lists/{id}/items/{itemId}/delete(id=${summary.id},itemId=${item.id},filter=${filter})}"
+               th:attr="aria-label=|Delete ${item.title}|">
+              <svg th:replace="~{fragments/components :: icon('trash-2')}"></svg>
+            </a>
           </div>
-        </li>
-      </ul>
-    </main>
-  </body>
+        </th:block>
+      </li>
+    </ul>
+    <div th:replace="~{fragments/components :: notice}"></div>
+  </main>
 </html>

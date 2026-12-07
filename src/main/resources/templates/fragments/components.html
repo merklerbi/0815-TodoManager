@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav class="list-navigation" aria-label="Todo lists" xmlns:th="http://www.thymeleaf.org"
+     th:fragment="listNavigation">
+  <div class="section-label">
+    <span>My lists</span>
+    <a class="icon-button" th:href="@{/#new-list}" data-after-focus="name" aria-label="New list"
+       title="New list">
+      <svg th:replace="~{fragments/components :: icon('plus')}"></svg>
+    </a>
+  </div>
+  <ul class="list-nav-items">
+    <li>
+      <a class="list-nav-link" th:href="@{/}" data-after-focus="page-title"
+         th:attr="aria-current=${selectedId == null} ? 'page' : null">
+        <svg th:replace="~{fragments/components :: icon('folder-open')}"></svg>
+        <span class="nav-name">All lists</span>
+      </a>
+    </li>
+    <li th:each="entry : ${lists}">
+      <a class="list-nav-link" th:href="@{/lists/{id}(id=${entry.id})}" data-after-focus="page-title"
+         th:attr="aria-current=${selectedId == entry.id} ? 'page' : null">
+        <svg th:replace="~{fragments/components :: icon('list-todo')}"></svg>
+        <span class="nav-name" th:text="${entry.name}">List name</span>
+        <span class="list-count" th:text="${entry.openCount()}" aria-hidden="true">0</span>
+        <span class="sr-only" th:text="|${entry.openCount()} open|">0 open</span>
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<label class="theme-picker" xmlns:th="http://www.thymeleaf.org" th:fragment="themePicker">
+  <svg th:replace="~{fragments/components :: icon('monitor')}"></svg>
+  <span>Theme</span>
+  <select data-theme-picker aria-label="Color theme">
+    <option value="system">System</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+  <svg th:replace="~{fragments/components :: icon('chevron-down')}"></svg>
+</label>
+
+<svg class="icon" aria-hidden="true" focusable="false" xmlns:th="http://www.thymeleaf.org"
+     th:fragment="icon(name)"><use th:attr="href=@{/vendor/lucide/icons.svg} + '#' + ${name}"></use></svg>
+
+<div class="feedback" data-notice xmlns:th="http://www.thymeleaf.org" th:fragment="notice"
+     th:if="${notice != null}">
+  <span class="notice-icon"><svg th:replace="~{fragments/components :: icon('check')}"></svg></span>
+  <p data-notice-message th:text="${notice}"></p>
+  <button class="icon-button" type="button" data-dismiss aria-label="Dismiss notification">
+    <svg th:replace="~{fragments/components :: icon('x')}"></svg>
+  </button>
+</div>
+
+<div class="progress-block" xmlns:th="http://www.thymeleaf.org" th:fragment="progress(list)">
+  <div class="progress-copy">
+    <span class="progress-label">Progress</span>
+    <span th:text="|${list.completedCount} of ${list.itemCount} completed|">0 of 0 completed</span>
+  </div>
+  <progress aria-label="List completion"
+            th:attr="value=${list.completedCount},max=${list.itemCount > 0 ? list.itemCount : 1}"></progress>
+</div>
+</body>
+</html>

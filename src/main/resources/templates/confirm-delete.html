@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-  <head th:replace="~{fragments/layout :: head(${heading})}">
-    <title>Confirm deletion</title>
-  </head>
-  <body>
-    <main>
-      <h1 th:text="${heading}">Confirm deletion</h1>
-      <p><strong th:text="${name}">Name</strong></p>
-      <p th:text="${message}"></p>
-      <div class="actions">
-        <a th:href="@{${cancel}}">Cancel</a>
-        <form method="post" th:action="@{${action}}">
-          <button type="submit" name="confirmed" value="true">Confirm deletion</button>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${heading}, ${selectedName}, ~{::main})}">
+  <main id="main-content" class="page-content" tabindex="-1">
+    <section class="confirmation">
+      <span class="empty-mark danger-mark"><svg th:replace="~{fragments/components :: icon('trash-2')}"></svg></span>
+      <h1 id="page-title" tabindex="-1" th:text="${heading}">Confirm deletion</h1>
+      <p class="confirmation-name" th:text="${name}">Name</p>
+      <p class="confirmation-detail" th:text="${message}"></p>
+      <div class="confirmation-actions">
+        <a class="button button-secondary" th:href="@{${cancel}}" hx-replace-url="true"
+           data-page-focus data-after-focus="page-title" data-escape-link>Cancel</a>
+        <form method="post" th:action="@{${action}}" hx-replace-url="true" data-after-focus="page-title">
+          <button class="button button-danger" type="submit" name="confirmed" value="true">Confirm deletion</button>
         </form>
       </div>
-    </main>
-  </body>
+    </section>
+  </main>
 </html>
