@@ -14,7 +14,7 @@ mise exec -- ./gradlew bootRun
 
 Open `http://127.0.0.1:8080/`. The local server binds to loopback by default. `GET /health` returns `200 OK` with the plain-text body `UP`.
 
-Run the formatting, test and build checks from the repository root.
+Run the formatting, test and build checks from the repository root. Stop `bootRun` before starting the executable JAR on the same port.
 
 ```bash
 mise exec -- ./gradlew spotlessApply
@@ -24,7 +24,7 @@ mise exec -- java -jar build/libs/todomanager.jar
 
 ## Docker
 
-Build and run the image with Docker and BuildKit. The Dockerfile builds the JAR with the Gradle Wrapper in a Temurin 25 JDK stage. A Temurin 25 JRE stage runs the JAR as UID `10001`.
+Build and run the image with Docker Engine 28 or newer and BuildKit. On older engines, other hosts on the same network segment can reach ports published to localhost. The Dockerfile builds the JAR with the Gradle Wrapper in a Temurin 25 JDK stage. A Temurin 25 JRE stage runs the JAR as UID `10001`. [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
 
 ```bash
 docker build --tag 0815-todomanager:local .

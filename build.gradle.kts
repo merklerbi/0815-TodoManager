@@ -27,6 +27,14 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security")
 
+    constraints {
+        // Spring Boot 4.2.0 manages 11.0.27, which predates the 11.0.29 security fixes.
+        val tomcatVersion = "11.0.29"
+        implementation("org.apache.tomcat.embed:tomcat-embed-core:$tomcatVersion")
+        implementation("org.apache.tomcat.embed:tomcat-embed-el:$tomcatVersion")
+        implementation("org.apache.tomcat.embed:tomcat-embed-websocket:$tomcatVersion")
+    }
+
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

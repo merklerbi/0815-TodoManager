@@ -1,6 +1,7 @@
 package dev.reddog.todomanager.presentation;
 
 import dev.reddog.todomanager.domain.TodoItem;
+import dev.reddog.todomanager.domain.TodoText;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -10,8 +11,6 @@ record ItemForm(
         String title) {
 
   ItemForm {
-    if (title != null) {
-      title = title.strip();
-    }
+    title = TodoText.normalize(title);
   }
 }

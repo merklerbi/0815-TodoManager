@@ -13,7 +13,7 @@ class TodoListTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"  ", "\u2003\t\n"})
+  @ValueSource(strings = {"  ", "\u2003\t\n", "\u00a0", "\u200b\u202f"})
   void rejectsBlankNamesAndTitles(String blank) {
     var list = new TodoList("Tasks").addItem("First");
     UUID itemId = list.items().getFirst().id();

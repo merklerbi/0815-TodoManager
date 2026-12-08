@@ -148,6 +148,22 @@ class TodoControllerTest {
   }
 
   @Test
+  void rejectsNamesAndTitlesThatContainOnlyInvisibleCharacters() throws Exception {
+    var session = browser();
+    String invisible = "\u00a0\u200b\u202f";
+
+    mvc.perform(session.submit("/lists").param("name", invisible))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Enter a list name.")));
+
+    String listPath = createdList(session, "Visible list");
+    mvc.perform(session.submit(listPath + "/items").param("title", invisible))
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Enter an item title.")));
+    assertThat(page(listPath, session)).contains("No items yet.", "0 of 0 completed");
+  }
+
+  @Test
   void returnsBadRequestForMalformedInputsAndRequiresDeleteConfirmation() throws Exception {
     var session = browser();
     var listId = todos.createList("Confirm changes");

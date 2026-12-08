@@ -57,6 +57,10 @@ document.addEventListener('htmx:historyRestore', () => {
   (contextualFocus() || document.getElementById('page-title'))?.focus();
 });
 
+document.addEventListener('htmx:historyCacheMissLoadError', () => {
+  window.location.reload();
+});
+
 document.addEventListener('htmx:responseError', ({detail: {xhr}}) => {
   const message = {
     400: 'The request was invalid. Check the form and try again.',
