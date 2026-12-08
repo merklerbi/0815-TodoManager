@@ -1,6 +1,6 @@
 # 0815-TodoManager
 
-A server-rendered app for creating todo lists, tracking items and seeing completion progress. Lists and items are stored in memory and cleared when the application restarts.
+A server-rendered app for creating todo lists, tracking items and seeing completion progress. All todo data lives in memory. **Every application or container restart intentionally deletes all lists and items.**
 
 ## Local development
 
@@ -12,28 +12,56 @@ mise install
 mise exec -- ./gradlew bootRun
 ```
 
-Open `http://127.0.0.1:8080/`. `GET /health` returns `200 OK` with `UP`.
+Open `http://127.0.0.1:8080/`. The local server binds to loopback by default. `GET /health` returns `200 OK` with the plain-text body `UP`.
+
+Run the formatting, test and build checks from the repository root.
 
 ```bash
-mise exec -- ./gradlew spotlessApply       # Format Java sources
-mise exec -- ./gradlew check               # Check formatting and run tests
-mise exec -- ./gradlew build               # Check and package the application
+mise exec -- ./gradlew spotlessApply
+mise exec -- ./gradlew check build
 mise exec -- java -jar build/libs/todomanager.jar
 ```
 
 ## Docker
 
-With Docker and the Compose plugin installed, run the following commands.
+Build and run the image with Docker and BuildKit. The Dockerfile builds the JAR with the Gradle Wrapper in a Temurin 25 JDK stage. A Temurin 25 JRE stage runs the JAR as UID `10001`.
 
 ```bash
-docker compose up --build
-curl --fail http://127.0.0.1:8080/health
+docker build --tag 0815-todomanager:local .
+docker run --rm --publish 127.0.0.1:8080:8080 0815-todomanager:local
+```
+
+## Docker Compose
+
+```bash
+docker compose up --build --detach
+curl --fail --retry 20 --retry-all-errors --retry-max-time 30 --max-time 3 http://127.0.0.1:8080/health
 docker compose down
 ```
 
-Run the health check in a second terminal. Compose publishes the application on `127.0.0.1:8080`. Keep the unauthenticated application local.
+The application binds to `0.0.0.0` inside the container, while both examples publish port 8080 only on the host's `127.0.0.1`. Keep the unauthenticated application local.
 
-GitHub Actions checks the build and smoke-tests the container on pushes and pull requests. A successful push build on protected `main` publishes the tested image to GHCR with the commit SHA as its tag.
+With port 8080 free, run the same container smoke test as CI. It builds and starts the Compose app, verifies `/health` and the rendered list overview, and cleans up its own container and network on exit.
+
+```bash
+bash scripts/smoke-container.sh
+```
+
+## CI and GHCR
+
+The [CI workflow](.github/workflows/ci.yml) verifies pushes and pull requests with Eclipse Temurin 25 and Gradle caching. It checks the wrapper JAR against Gradle's published checksum. The wrapper verifies the distribution download. CI runs Spotless, tests and the JAR build, then uses the Compose smoke test above.
+
+Only successful pushes to protected `main` and newly created protected `vX.Y.Z` tags on commits in `main` qualify for publication. The publish job loads the image archive from the verification job and pushes it with `GITHUB_TOKEN`. Each image gets the full commit SHA as a tag. A release also gets its version tag.
+
+To enable publication, protect `main` and configure an active tag ruleset for release tags that restricts their creation, updates and deletion to release maintainers. If package permission inheritance is disabled or the package already exists, grant this repository Actions write access to the package. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) · [GitHub package access](https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package)
+
+Replace `TAG` with a published commit SHA or release tag. For a private package, authenticate Docker to `ghcr.io` with a token that can read the package before pulling. [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+
+```bash
+image=ghcr.io/merklerbi/0815-todomanager:TAG
+docker pull "$image"
+docker run --rm --publish 127.0.0.1:8080:8080 "$image"
+```
 
 ## Browser assets
 

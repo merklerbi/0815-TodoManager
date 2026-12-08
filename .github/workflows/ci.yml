@@ -4,42 +4,65 @@ on:
   push:
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   verify:
+    if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      image_commit: ${{ steps.publication.outputs.commit }}
+      release_tag: ${{ steps.publication.outputs.release_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25.0.5+8'
+          cache: gradle
       - name: Verify the Gradle wrapper JAR
         run: echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
-      - name: Check and build
-        run: ./gradlew --no-daemon build
-      - name: Build and smoke-test the container
+      - name: Check formatting, test and build
+        run: ./gradlew --no-daemon check build
+      - name: Determine image publication eligibility
+        id: publication
+        if: github.event_name == 'push' && github.ref_protected
+        env:
+          TAG_CREATED: ${{ github.event.created }}
+        shell: bash
         run: |
-          docker compose up --build --detach
-          health=$(curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:8080/health)
-          test "$health" = UP
-          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -F '>All lists</h1>'
-      - name: Print container logs
-        if: failure()
-        run: docker compose logs
-      - name: Stop the container
-        if: always()
-        run: docker compose down
+          case "$GITHUB_REF" in
+            refs/heads/main) ;;
+            refs/tags/*)
+              [[ "$TAG_CREATED" == true ]] || exit 0
+              [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 0
+              if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+                echo '::error::A release tag must point to a commit on main.'
+                exit 1
+              fi
+              printf 'release_tag=%s\n' "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+              ;;
+            *) exit 0 ;;
+          esac
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build and smoke-test the container
+        env:
+          OCI_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          OCI_REVISION=$(git rev-parse HEAD)
+          export OCI_REVISION
+          bash scripts/smoke-container.sh
       - name: Save the verified image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected
+        if: steps.publication.outputs.commit != ''
         run: docker save --output "$RUNNER_TEMP/todomanager-image.tar" 0815-todomanager:local
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected
+        if: steps.publication.outputs.commit != ''
         with:
           name: todomanager-image
           path: ${{ runner.temp }}/todomanager-image.tar
@@ -47,7 +70,7 @@ jobs:
           retention-days: 1
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.event_name == 'push' && github.ref_protected && needs.verify.outputs.image_commit != ''
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -61,10 +84,18 @@ jobs:
       - name: Publish to GitHub Container Registry
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_COMMIT: ${{ needs.verify.outputs.image_commit }}
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag }}
         shell: bash
         run: |
           docker load --input "$RUNNER_TEMP/todomanager-image.tar"
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
-          docker tag 0815-todomanager:local "$image"
+          revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' 0815-todomanager:local)
+          test "$revision" = "$IMAGE_COMMIT"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$image"
+          docker tag 0815-todomanager:local "$image:$IMAGE_COMMIT"
+          docker push "$image:$IMAGE_COMMIT"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            docker tag 0815-todomanager:local "$image:$RELEASE_TAG"
+            docker push "$image:$RELEASE_TAG"
+          fi

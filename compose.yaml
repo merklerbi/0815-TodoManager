@@ -1,6 +1,10 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        OCI_SOURCE: ${OCI_SOURCE:-}
+        OCI_REVISION: ${OCI_REVISION:-}
     image: 0815-todomanager:local
     ports:
       - "127.0.0.1:8080:8080"
